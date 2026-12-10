@@ -4,13 +4,65 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-6">
-        <div class="card p-4 shadow-sm border-0 mt-4">
-            <h2 class="fw-bold mb-3">Welcome, {{ current_user.username }}!</h2>
-            <p class="text-muted mb-2">You have successfully logged in to your profile.</p>
+    <div class="col-12 col-lg-8">
+        <div class="card card-modern p-4 p-md-5 mt-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+                <div>
+                    <h2 class="fw-bold mb-1">Welcome, {{ current_user.username }}!</h2>
+                    <p class="text-muted mb-0">You have successfully logged in to your profile.</p>
+                </div>
+                <span class="badge {{ 'bg-warning text-dark' if current_user.is_admin else 'bg-primary-subtle text-primary' }} px-3 py-2 fs-6">
+                    {{ 'Адміністратор' if current_user.is_admin else 'Покупець' }}
+                </span>
+            </div>
+
             <p class="mb-4"><strong>Email:</strong> {{ current_user.email }}</p>
-            <div>
-                <a href="{{ url_for('users.logout') }}" class="btn btn-danger">Logout</a>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <a href="{{ url_for('shop.order_list') }}" class="text-decoration-none">
+                        <div class="card border bg-light p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Мої замовлення</div>
+                                    <div class="fs-4 fw-bold text-dark">{{ orders_count }}</div>
+                                </div>
+                                <i class="bi bi-box-seam fs-2 text-primary"></i>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6">
+                    <a href="{{ url_for('shop.wishlist') }}" class="text-decoration-none">
+                        <div class="card border bg-light p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-muted small">Список обраного</div>
+                                    <div class="fs-4 fw-bold text-dark">{{ wishlist_count }}</div>
+                                </div>
+                                <i class="bi bi-heart-fill fs-2 text-danger"></i>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('shop.order_list') }}" class="btn btn-primary">
+                    <i class="bi bi-receipt me-1"></i>Історія замовлень
+                </a>
+                <a href="{{ url_for('shop.wishlist') }}" class="btn btn-outline-danger">
+                    <i class="bi bi-heart me-1"></i>Обране
+                </a>
+                <a href="{{ url_for('users.profile') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-sliders me-1"></i>Профіль і кукі
+                </a>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-warning">
+                    <i class="bi bi-speedometer2 me-1"></i>Адмін-панель
+                </a>
+                {% endif %}
+                <a href="{{ url_for('users.logout') }}" class="btn btn-danger ms-auto">Logout</a>
             </div>
         </div>
     </div>

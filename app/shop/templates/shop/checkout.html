@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_render_field.html" import render_field %}
+
+{% block title %}Оформлення замовлення{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('shop.cart') }}" class="text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Повернутися до кошика
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card card-modern p-4 p-md-5">
+            <h2 class="h3 fw-bold mb-4">Дані для доставки</h2>
+            <form method="post" action="{{ url_for('shop.checkout') }}" novalidate>
+                {{ form.hidden_tag() }}
+                {{ render_field(form.full_name) }}
+                <div class="row g-3">
+                    <div class="col-md-6">{{ render_field(form.email) }}</div>
+                    <div class="col-md-6">{{ render_field(form.phone) }}</div>
+                </div>
+                {{ render_field(form.shipping_address) }}
+                {{ render_field(form.notes) }}
+                <div class="mt-4">
+                    {{ form.submit(class="btn btn-success w-100 py-2 fs-5 fw-semibold") }}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-modern p-4">
+            <h4 class="fw-bold mb-3">Ваше замовлення ({{ count }})</h4>
+            <ul class="list-group list-group-flush mb-3">
+                {% for item in items %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ item.product.name }}</div>
+                        <div class="small text-muted">{{ item.quantity }} x ${{ "%.2f"|format(item.product.price) }}</div>
+                    </div>
+                    <span class="fw-bold">${{ "%.2f"|format(item.subtotal) }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                <span class="fs-5 fw-bold">Загальна сума:</span>
+                <span class="fs-4 fw-bold text-primary">${{ "%.2f"|format(total) }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

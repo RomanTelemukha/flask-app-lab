@@ -2,6 +2,7 @@ import os
 import logging
 from flask import request, redirect, url_for, render_template, flash
 from app.forms import ContactForm
+from app.products.models import Product, Category
 
 log_file_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "feedback.log")
 logger = logging.getLogger("contacts")
@@ -16,7 +17,14 @@ if not logger.handlers:
 def register_routes(app):
     @app.route("/")
     def main():
-        return render_template("index.html", title="Головна")
+        featured_products = Product.query.filter_by(active=True).order_by(Product.created_at.desc(), Product.id.desc()).limit(6).all()
+        categories = Category.query.order_by(Category.name.asc()).all()
+        return render_template(
+            "index.html",
+            title="TechShop — Інтернет-магазин",
+            featured_products=featured_products,
+            categories=categories
+        )
 
     @app.route("/homepage")
     def home():

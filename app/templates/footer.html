@@ -1,5 +1,10 @@
-<footer class="bg-dark text-secondary text-center py-3 mt-auto">
-    <div class="container">
-        <p class="m-0 small">&copy; 2026 Всі права захищені</p>
+<footer class="footer-shop py-4 mt-auto">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <p class="m-0 small">&copy; 2026 TechShop — Інтернет-магазин на Flask. Всі права захищені.</p>
+        <div class="d-flex gap-3 small">
+            <a href="{{ url_for('products.product_list') }}" class="text-decoration-none text-secondary">Каталог</a>
+            <a href="{{ url_for('shop.cart') }}" class="text-decoration-none text-secondary">Кошик</a>
+            <a href="{{ url_for('contacts') }}" class="text-decoration-none text-secondary">Контакти</a>
+        </div>
     </div>
 </footer>

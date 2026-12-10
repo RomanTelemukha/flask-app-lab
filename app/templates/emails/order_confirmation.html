@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="uk">
+<body style="font-family: Arial, sans-serif; color: #1e293b;">
+    <h2>Дякуємо за замовлення #{{ order.id }} у TechShop!</h2>
+    <p>Вітаємо, <strong>{{ order.full_name }}</strong>! Ваше замовлення успішно оформлено.</p>
+    <p><strong>Поточний статус:</strong> {{ status_labels.get(order.status, order.status) }}</p>
+    <p><strong>Адреса доставки:</strong> {{ order.shipping_address }}</p>
+    <h3>Склад замовлення:</h3>
+    <ul>
+        {% for item in order.items %}
+        <li>{{ item.product_name }} — {{ item.quantity }} шт. x ${{ "%.2f"|format(item.unit_price) }} = ${{ "%.2f"|format(item.subtotal) }}</li>
+        {% endfor %}
+    </ul>
+    <p><strong>Загальна сума:</strong> ${{ "%.2f"|format(order.total_amount) }}</p>
+</body>
+</html>

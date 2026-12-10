@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_render_field.html" import render_field %}
+
+{% block title %}Адмін — Замовлення #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('admin.orders') }}" class="text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i>До списку замовлень
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card card-modern p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                <h2 class="h4 fw-bold mb-0">Замовлення #{{ order.id }}</h2>
+                <span class="badge {{ 'bg-success' if order.status == 'delivered' else 'bg-danger' if order.status == 'cancelled' else 'bg-info text-dark' if order.status == 'shipped' else 'bg-warning text-dark' }} px-3 py-2">
+                    {{ status_labels.get(order.status, order.status) }}
+                </span>
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Покупець (акаунт):</strong> {{ order.user.username }}</p>
+                    <p class="mb-1"><strong>ПІБ:</strong> {{ order.full_name }}</p>
+                    <p class="mb-0"><strong>Email:</strong> {{ order.email }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Телефон:</strong> {{ order.phone }}</p>
+                    <p class="mb-1"><strong>Адреса:</strong> {{ order.shipping_address }}</p>
+                    {% if order.notes %}<p class="mb-0"><strong>Примітка:</strong> {{ order.notes }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Товар</th>
+                            <th>Ціна</th>
+                            <th>К-ть</th>
+                            <th>Сума</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.product_name }}</td>
+                            <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td class="fw-bold">${{ "%.2f"|format(item.subtotal) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-end mt-3 fs-4 fw-bold">
+                Разом: <span class="text-primary">${{ "%.2f"|format(order.total_amount) }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-modern p-4">
+            <h5 class="fw-bold mb-3">Змінити статус замовлення</h5>
+            <p class="text-muted small">При зміні статусу покупцю автоматично надсилається email-сповіщення. Скасування повертає товари на склад.</p>
+            <form method="post" action="{{ url_for('admin.order_detail', order_id=order.id) }}">
+                {{ form.hidden_tag() }}
+                {{ render_field(form.status) }}
+                {{ form.submit(class="btn btn-primary w-100 mt-2") }}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

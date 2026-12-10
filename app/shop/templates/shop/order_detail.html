@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Замовлення #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('shop.order_list') }}" class="text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i>До моїх замовлень
+    </a>
+</div>
+
+<div class="card card-modern p-4 p-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Замовлення #{{ order.id }}</h1>
+            <div class="text-muted small">Дата оформлення: {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}</div>
+        </div>
+        <span class="badge {{ 'bg-success' if order.status == 'delivered' else 'bg-danger' if order.status == 'cancelled' else 'bg-info text-dark' if order.status == 'shipped' else 'bg-warning text-dark' }} px-3 py-2 fs-6">
+            {{ status_labels.get(order.status, order.status) }}
+        </span>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <h6 class="fw-bold text-uppercase text-muted small">Отримувач</h6>
+            <p class="mb-1"><strong>ПІБ:</strong> {{ order.full_name }}</p>
+            <p class="mb-1"><strong>Email:</strong> {{ order.email }}</p>
+            <p class="mb-0"><strong>Телефон:</strong> {{ order.phone }}</p>
+        </div>
+        <div class="col-md-6">
+            <h6 class="fw-bold text-uppercase text-muted small">Доставка</h6>
+            <p class="mb-1"><strong>Адреса:</strong> {{ order.shipping_address }}</p>
+            {% if order.notes %}
+            <p class="mb-0"><strong>Коментар:</strong> {{ order.notes }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Товар</th>
+                    <th>Ціна</th>
+                    <th>Кількість</th>
+                    <th>Сума</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                <tr>
+                    <td class="fw-semibold">
+                        {% if item.product_id %}
+                        <a href="{{ url_for('products.product_detail', product_id=item.product_id) }}" class="text-decoration-none">{{ item.product_name }}</a>
+                        {% else %}
+                        {{ item.product_name }}
+                        {% endif %}
+                    </td>
+                    <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                    <td>{{ item.quantity }} шт.</td>
+                    <td class="fw-bold">${{ "%.2f"|format(item.subtotal) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-end">
+        <div class="fs-4 fw-bold">Разом: <span class="text-primary">${{ "%.2f"|format(order.total_amount) }}</span></div>
+    </div>
+</div>
+{% endblock %}

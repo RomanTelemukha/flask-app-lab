@@ -3,41 +3,192 @@
 {% block title %}{{ product.name }}{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0 p-4">
-            <div class="row g-4">
-                <div class="col-md-5">
-                    {% if product.image %}
-                    <img src="{{ url_for('static', filename=product.image) }}" class="img-fluid rounded shadow-sm w-100" alt="{{ product.name }}" style="max-height: 300px; object-fit: cover;">
-                    {% else %}
-                    <div class="bg-light text-muted d-flex align-items-center justify-content-center rounded" style="height: 250px;">
-                        <span>Немає зображення</span>
-                    </div>
-                    {% endif %}
-                </div>
-                <div class="col-md-7 d-flex flex-column">
-                    <div class="mb-2">
-                        <span class="badge bg-secondary">{{ product.category }}</span>
-                    </div>
-                    <h2 class="fw-bold mb-2">{{ product.name }}</h2>
-                    <h3 class="text-primary fw-bold mb-3">${{ product.price }}</h3>
-                    <p class="mb-2"><strong>Кількість в наявності:</strong> {{ product.quantity }} шт.</p>
-                    <p class="text-muted small mb-3"><strong>Дата додавання:</strong> {{ product.created_at }}</p>
-                    <div class="mb-4">
-                        <h5 class="fw-semibold">Опис:</h5>
-                        <p class="text-secondary">{{ product.content }}</p>
-                    </div>
-                    <div class="mt-auto d-flex gap-2 flex-wrap align-items-center">
-                        <a href="{{ url_for('products.product_list') }}" class="btn btn-secondary">Назад</a>
-                        <a href="{{ url_for('products.product_edit', product_id=product.id) }}" class="btn btn-warning">Редагувати</a>
-                        <form method="post" action="{{ url_for('products.product_delete', product_id=product.id) }}" class="d-inline" onsubmit="return confirm('Ви впевнені, що хочете видалити цей товар?');">
-                            <button type="submit" class="btn btn-danger">Видалити</button>
-                        </form>
-                    </div>
-                </div>
+<div class="mb-3">
+    <a href="{{ url_for('products.product_list') }}" class="text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Повернутися до каталогу
+    </a>
+</div>
+
+<div class="card card-modern p-4 p-md-5 mb-5">
+    <div class="row g-4 g-lg-5 align-items-start">
+        <div class="col-md-5">
+            {% if product.image %}
+            <img src="{{ url_for('static', filename=product.image) }}" class="img-fluid rounded-4 shadow-sm w-100" alt="{{ product.name }}" style="max-height: 380px; object-fit: cover;">
+            {% else %}
+            <div class="bg-light text-muted d-flex flex-column align-items-center justify-content-center rounded-4" style="height: 320px;">
+                <i class="bi bi-image fs-1 mb-2"></i>
+                <span>Немає зображення</span>
             </div>
+            {% endif %}
+        </div>
+        <div class="col-md-7 d-flex flex-column">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                {% if product.category %}
+                <a href="{{ url_for('products.product_list', category_id=product.category.id) }}" class="badge bg-primary-subtle text-primary text-decoration-none px-3 py-2">
+                    {{ product.category.name }}
+                </a>
+                {% endif %}
+                {% if not product.active %}
+                <span class="badge bg-secondary px-3 py-2">Прихований</span>
+                {% endif %}
+            </div>
+
+            <h1 class="h2 fw-bold mb-2">{{ product.name }}</h1>
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <div class="star-rating">
+                    {% for i in range(1, 6) %}
+                    <i class="bi {{ 'bi-star-fill' if i <= product.avg_rating|round(0, 'floor') else 'bi-star' }}"></i>
+                    {% endfor %}
+                </div>
+                <span class="fw-semibold">{{ product.avg_rating if product.review_count > 0 else '0.0' }}</span>
+                <span class="text-muted small">({{ product.review_count }} відгуків)</span>
+            </div>
+
+            <div class="fs-2 fw-bold text-primary mb-3">${{ "%.2f"|format(product.price) }}</div>
+
+            <div class="mb-3">
+                {% if product.stock > 5 %}
+                <span class="badge bg-success-subtle text-success px-3 py-2">
+                    <i class="bi bi-check-circle me-1"></i>В наявності: {{ product.stock }} шт.
+                </span>
+                {% elif product.stock > 0 %}
+                <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-2">
+                    <i class="bi bi-exclamation-triangle me-1"></i>Залишилось мало: {{ product.stock }} шт.
+                </span>
+                {% else %}
+                <span class="badge bg-danger-subtle text-danger px-3 py-2">
+                    <i class="bi bi-x-circle me-1"></i>Немає в наявності
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <h5 class="fw-semibold mb-2">Опис товару</h5>
+                <div class="text-secondary product-description-html">{{ product.description | safe }}</div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                {% if product.in_stock %}
+                <div class="input-group" style="width: 130px;">
+                    <span class="input-group-text">К-ть</span>
+                    <input type="number" id="detail-qty" class="form-control" value="1" min="1" max="{{ product.stock }}">
+                </div>
+                <button type="button" class="btn btn-primary px-4 js-add-to-cart" data-product-id="{{ product.id }}" data-qty-target="detail-qty">
+                    <i class="bi bi-cart-plus me-2"></i>Додати в кошик
+                </button>
+                {% else %}
+                <button type="button" class="btn btn-secondary px-4" disabled>Товар закінчився</button>
+                {% endif %}
+
+                {% if current_user.is_authenticated %}
+                <button type="button" class="btn btn-outline-danger js-wishlist-toggle" data-product-id="{{ product.id }}">
+                    <i class="bi {{ 'bi-heart-fill text-danger' if in_wishlist else 'bi-heart text-secondary' }} me-1"></i>
+                    <span class="js-wishlist-label">{{ 'В обраному' if in_wishlist else 'В обране' }}</span>
+                </button>
+                {% else %}
+                <a href="{{ url_for('users.login') }}" class="btn btn-outline-danger">
+                    <i class="bi bi-heart me-1"></i>В обране
+                </a>
+                {% endif %}
+            </div>
+
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <div class="pt-3 border-top d-flex gap-2">
+                <a href="{{ url_for('products.product_edit', product_id=product.id) }}" class="btn btn-warning btn-sm">
+                    <i class="bi bi-pencil me-1"></i>Редагувати
+                </a>
+                <form method="post" action="{{ url_for('products.product_delete', product_id=product.id) }}" onsubmit="return confirm('Ви впевнені, що хочете видалити цей товар?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash me-1"></i>Видалити
+                    </button>
+                </form>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
+
+<div class="row g-4 mb-5">
+    <div class="col-lg-5">
+        <div class="card card-modern p-4 h-100">
+            <h4 class="fw-bold mb-3">
+                <i class="bi bi-chat-square-quote text-primary me-2"></i>
+                {{ 'Редагувати ваш відгук' if user_review else 'Залишити відгук' }}
+            </h4>
+            {% if current_user.is_authenticated %}
+            <form method="post" action="{{ url_for('products.add_review', product_id=product.id) }}">
+                {{ review_form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ review_form.rating.label(class="form-label fw-semibold") }}
+                    {{ review_form.rating(class="form-select") }}
+                </div>
+                <div class="mb-3">
+                    {{ review_form.comment.label(class="form-label fw-semibold") }}
+                    {{ review_form.comment(class="form-control") }}
+                </div>
+                {{ review_form.submit(class="btn btn-primary w-100") }}
+            </form>
+            {% else %}
+            <p class="text-muted mb-3">Увійдіть в акаунт, щоб оцінити товар та залишити відгук.</p>
+            <a href="{{ url_for('users.login', next=request.url) }}" class="btn btn-outline-primary">Увійти</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card card-modern p-4 h-100">
+            <h4 class="fw-bold mb-3">Відгуки покупців ({{ product.review_count }})</h4>
+            {% for review in product.reviews %}
+            <div class="border-bottom pb-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div>
+                        <span class="fw-bold">{{ review.user.username }}</span>
+                        <span class="star-rating ms-2">
+                            {% for i in range(1, 6) %}
+                            <i class="bi {{ 'bi-star-fill' if i <= review.rating else 'bi-star' }}"></i>
+                            {% endfor %}
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">{{ review.created_at.strftime('%Y-%m-%d %H:%M') if review.created_at else '' }}</span>
+                        {% if current_user.is_authenticated and (review.user_id == current_user.id or current_user.is_admin) %}
+                        <form method="post" action="{{ url_for('products.delete_review', product_id=product.id, review_id=review.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-link text-danger btn-sm p-0" title="Видалити відгук">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                <p class="mb-0 text-secondary">{{ review.comment }}</p>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">Поки немає відгуків про цей товар. Будьте першим!</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% if related_products %}
+<section>
+    <h4 class="fw-bold mb-3">Схожі товари з категорії</h4>
+    <div class="row g-3">
+        {% for rel in related_products %}
+        <div class="col-md-4">
+            <div class="card product-card h-100 shadow-sm p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">{{ rel.name }}</h6>
+                    <span class="fw-bold text-primary">${{ "%.2f"|format(rel.price) }}</span>
+                </div>
+                <p class="text-muted small mb-3">{{ rel.description | striptags | truncate(70) }}</p>
+                <a href="{{ url_for('products.product_detail', product_id=rel.id) }}" class="btn btn-outline-primary btn-sm mt-auto">Переглянути</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 {% endblock %}

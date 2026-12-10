@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Мої замовлення{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 fw-bold mb-0"><i class="bi bi-box-seam me-2 text-primary"></i>Історія замовлень</h1>
+    <a href="{{ url_for('products.product_list') }}" class="btn btn-outline-primary">До каталогу</a>
+</div>
+
+{% if orders %}
+<div class="row g-3">
+    {% for order in orders %}
+    <div class="col-12">
+        <div class="card card-modern p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Замовлення #{{ order.id }}</h5>
+                    <div class="small text-muted">
+                        <i class="bi bi-calendar3 me-1"></i>{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}
+                        <span class="mx-2">|</span>
+                        <i class="bi bi-geo-alt me-1"></i>{{ order.shipping_address }}
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge {{ 'bg-success' if order.status == 'delivered' else 'bg-danger' if order.status == 'cancelled' else 'bg-info text-dark' if order.status == 'shipped' else 'bg-warning text-dark' }} px-3 py-2">
+                        {{ status_labels.get(order.status, order.status) }}
+                    </span>
+                    <span class="fs-5 fw-bold text-primary">${{ "%.2f"|format(order.total_amount) }}</span>
+                    <a href="{{ url_for('shop.order_detail', order_id=order.id) }}" class="btn btn-outline-secondary btn-sm">Деталі</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card card-modern text-center py-5">
+    <i class="bi bi-receipt fs-1 text-muted mb-3"></i>
+    <h4 class="fw-bold">У вас ще немає замовлень</h4>
+    <p class="text-muted mb-4">Оберіть товари з каталогу та оформіть перше замовлення.</p>
+    <div>
+        <a href="{{ url_for('products.product_list') }}" class="btn btn-primary px-4">Перейти до каталогу</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

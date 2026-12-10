@@ -3,18 +3,37 @@
 
 {% block title %}Редагувати товар{% endblock %}
 
+{% block css %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-6">
-        <div class="card p-4 shadow-sm border-0">
+    <div class="col-12 col-lg-8">
+        <div class="card card-modern p-4 p-md-5">
             <h2 class="mb-4 text-center fw-bold">Редагувати товар #{{ product.id }}</h2>
-            <form method="post" action="{{ url_for('products.product_edit', product_id=product.id) }}" enctype="multipart/form-data" novalidate>
+            <form method="post" action="{{ url_for('products.product_edit', product_id=product.id) }}" enctype="multipart/form-data" id="product-form" novalidate>
                 {{ form.hidden_tag() }}
-                {{ render_field(form.name) }}
-                {{ render_field(form.category) }}
-                {{ render_field(form.price) }}
-                {{ render_field(form.quantity) }}
-                {{ render_field(form.content) }}
+                <div class="row g-3">
+                    <div class="col-md-7">{{ render_field(form.name) }}</div>
+                    <div class="col-md-5">{{ render_field(form.category_id) }}</div>
+                    <div class="col-md-6">{{ render_field(form.price) }}</div>
+                    <div class="col-md-6">{{ render_field(form.stock) }}</div>
+                </div>
+
+                <div class="mb-3">
+                    {{ form.description.label(class="form-label fw-semibold") }}
+                    <div id="quill-editor"></div>
+                    {{ form.description(class="d-none", id="description") }}
+                    {% if form.description.errors %}
+                    <div class="invalid-feedback d-block">
+                        {% for error in form.description.errors %}
+                        <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
                 {% if product.image %}
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Поточне зображення:</label>
@@ -24,10 +43,13 @@
                     </div>
                 </div>
                 {% endif %}
+
                 {{ render_field(form.image) }}
+                {{ render_field(form.active) }}
+
                 <div class="d-flex gap-2 mt-4">
-                    {{ form.submit(class="btn btn-warning flex-grow-1") }}
-                    <a href="{{ url_for('products.product_detail', product_id=product.id) }}" class="btn btn-secondary">Скасувати</a>
+                    {{ form.submit(class="btn btn-warning flex-grow-1 py-2") }}
+                    <a href="{{ url_for('products.product_detail', product_id=product.id) }}" class="btn btn-secondary py-2 px-4">Скасувати</a>
                 </div>
             </form>
         </div>
@@ -35,3 +57,26 @@
 </div>
 {% endblock %}
 
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+    const quill = new Quill('#quill-editor', {
+        theme: 'snow',
+        modules: {
+            toolbar: [
+                ['bold', 'italic', 'underline'],
+                [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                ['link', 'clean']
+            ]
+        }
+    });
+    const descInput = document.getElementById('description');
+    if (descInput.value) {
+        quill.root.innerHTML = descInput.value;
+    }
+    document.getElementById('product-form').addEventListener('submit', () => {
+        const html = quill.root.innerHTML.trim();
+        descInput.value = html === '<p><br></p>' ? '' : html;
+    });
+</script>
+{% endblock %}

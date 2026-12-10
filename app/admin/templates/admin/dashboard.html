@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Адмін-панель{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i>Панель адміністратора</h1>
+        <p class="text-muted mb-0">Керування товарами, категоріями, залишками та замовленнями</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('admin.products') }}" class="btn btn-outline-primary">Товари</a>
+        <a href="{{ url_for('admin.categories') }}" class="btn btn-outline-primary">Категорії</a>
+        <a href="{{ url_for('admin.orders') }}" class="btn btn-outline-primary">Замовлення</a>
+        <a href="{{ url_for('products.product_add') }}" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Новий товар</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card bg-primary text-white p-4 shadow-sm">
+            <div class="small opacity-75">Усього товарів</div>
+            <div class="fs-2 fw-bold">{{ total_products }}</div>
+            <div class="small opacity-75">Активних: {{ active_products }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card bg-success text-white p-4 shadow-sm">
+            <div class="small opacity-75">Виручка (без скасованих)</div>
+            <div class="fs-2 fw-bold">${{ "%.2f"|format(revenue) }}</div>
+            <div class="small opacity-75">Замовлень: {{ total_orders }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card bg-warning text-dark p-4 shadow-sm">
+            <div class="small opacity-75">Очікують обробки</div>
+            <div class="fs-2 fw-bold">{{ pending_orders }}</div>
+            <div class="small opacity-75">Категорій: {{ total_categories }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card bg-dark text-white p-4 shadow-sm">
+            <div class="small opacity-75">Користувачі</div>
+            <div class="fs-2 fw-bold">{{ total_users }}</div>
+            <div class="small opacity-75">Малі залишки: {{ low_stock_products|length }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card card-modern p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Останні замовлення</h5>
+                <a href="{{ url_for('admin.orders') }}" class="small text-decoration-none">Усі замовлення</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Покупець</th>
+                            <th>Сума</th>
+                            <th>Статус</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td class="fw-bold">#{{ order.id }}</td>
+                            <td>{{ order.full_name }}</td>
+                            <td class="fw-semibold">${{ "%.2f"|format(order.total_amount) }}</td>
+                            <td>
+                                <span class="badge {{ 'bg-success' if order.status == 'delivered' else 'bg-danger' if order.status == 'cancelled' else 'bg-info text-dark' if order.status == 'shipped' else 'bg-warning text-dark' }}">
+                                    {{ status_labels.get(order.status, order.status) }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('admin.order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">Керувати</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Замовлень поки немає</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-modern p-4 h-100">
+            <h5 class="fw-bold mb-3">Контроль залишків (≤ 5 шт.)</h5>
+            <div class="list-group list-group-flush">
+                {% for prod in low_stock_products %}
+                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <a href="{{ url_for('products.product_edit', product_id=prod.id) }}" class="fw-semibold text-decoration-none text-dark">{{ prod.name }}</a>
+                        <div class="small text-muted">${{ "%.2f"|format(prod.price) }}</div>
+                    </div>
+                    <span class="badge {{ 'bg-danger' if prod.stock == 0 else 'bg-warning text-dark' }}">{{ prod.stock }} шт.</span>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Усі товари мають достатній залишок.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

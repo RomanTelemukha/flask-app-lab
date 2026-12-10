@@ -1,13 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}404 - Page Not Found{% endblock %}
+{% block title %}404 — Сторінку не знайдено{% endblock %}
 
 {% block content %}
-<div class="container text-center mt-5">
-    <h1 class="display-4 text-danger">404</h1>
-    <h2>Oops! Page Not Found</h2>
-    <p class="lead">Sorry, the page you are looking for does not exist.</p>
-    <a href="{{ url_for('home') }}" class="btn btn-primary mt-3">Back to Home</a>
+<div class="row justify-content-center py-5">
+    <div class="col-md-6 text-center">
+        <div class="card card-modern p-5">
+            <div class="display-1 fw-bold text-primary mb-3">404</div>
+            <h2 class="fw-bold mb-3">Сторінку не знайдено</h2>
+            <p class="text-muted mb-4">Запитуваний ресурс не існує або був видалений.</p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{{ url_for('main') }}" class="btn btn-primary px-4">На головну</a>
+                <a href="{{ url_for('products.product_list') }}" class="btn btn-outline-secondary px-4">До каталогу</a>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
-

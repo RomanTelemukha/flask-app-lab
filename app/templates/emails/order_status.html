@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="uk">
+<body style="font-family: Arial, sans-serif; color: #1e293b;">
+    <h2>Оновлення статусу замовлення #{{ order.id }}</h2>
+    <p>Вітаємо, <strong>{{ order.full_name }}</strong>!</p>
+    <p>Статус вашого замовлення #{{ order.id }} змінено з <strong>{{ old_label }}</strong> на <strong>{{ new_label }}</strong>.</p>
+    <p>Загальна сума замовлення: <strong>${{ "%.2f"|format(order.total_amount) }}</strong>.</p>
+</body>
+</html>

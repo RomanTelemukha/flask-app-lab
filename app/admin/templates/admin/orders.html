@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Адмін — Замовлення{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1">Керування замовленнями</h1>
+        <a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none text-secondary small"><i class="bi bi-arrow-left me-1"></i>До дашборду</a>
+    </div>
+    <div class="btn-group flex-wrap">
+        <a href="{{ url_for('admin.orders') }}" class="btn btn-sm {{ 'btn-primary' if not current_status else 'btn-outline-primary' }}">Усі</a>
+        {% for key, label in status_labels.items() %}
+        <a href="{{ url_for('admin.orders', status=key) }}" class="btn btn-sm {{ 'btn-primary' if current_status == key else 'btn-outline-primary' }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card card-modern p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Користувач</th>
+                    <th>Отримувач</th>
+                    <th>Дата</th>
+                    <th>Сума</th>
+                    <th>Статус</th>
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td class="fw-bold">#{{ order.id }}</td>
+                    <td>{{ order.user.username }}</td>
+                    <td>{{ order.full_name }}<div class="small text-muted">{{ order.email }}</div></td>
+                    <td class="small">{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}</td>
+                    <td class="fw-bold text-primary">${{ "%.2f"|format(order.total_amount) }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if order.status == 'delivered' else 'bg-danger' if order.status == 'cancelled' else 'bg-info text-dark' if order.status == 'shipped' else 'bg-warning text-dark' }}">
+                            {{ status_labels.get(order.status, order.status) }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('admin.order_detail', order_id=order.id) }}" class="btn btn-primary btn-sm">Відкрити</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Замовлень не знайдено</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

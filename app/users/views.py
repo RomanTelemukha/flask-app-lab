@@ -1,6 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, make_response
 from flask_login import login_user, logout_user, current_user, login_required
 from app import db
+from app.shop.models import Order, WishlistItem
+from app.shop.services import merge_session_cart_to_user
 from .models import User
 from .forms import RegistrationForm, LoginForm
 
@@ -11,16 +13,19 @@ USERS = {
     "user1": "password"
 }
 
+
 @users_bp.route("/hi/<string:name>")
 def greetings(name):
     name = name.upper()
     age = request.args.get("age", None, int)
     return render_template("users/hi.html", name=name, age=age)
 
+
 @users_bp.route("/admin")
 def admin():
     to_url = url_for("users.greetings", name="administrator", age=45)
     return redirect(to_url)
+
 
 @users_bp.route("/register", methods=["GET", "POST"])
 def register():
@@ -31,7 +36,8 @@ def register():
         user = User(
             username=form.username.data,
             email=form.email.data,
-            password=form.password.data
+            password=form.password.data,
+            role="customer"
         )
         user.hash_password()
         db.session.add(user)
@@ -39,6 +45,7 @@ def register():
         flash(f"Account created for {form.username.data}!", "success")
         return redirect(url_for("users.login"))
     return render_template("users/register.html", form=form, title="Register")
+
 
 @users_bp.route("/login", methods=["GET", "POST"])
 def login():
@@ -52,20 +59,24 @@ def login():
         if user and user.check_password(password):
             login_user(user, remember=form.remember.data)
             session["username"] = user.username
+            merge_session_cart_to_user(user)
             flash("You logged in successfully!", "success")
             next_page = request.args.get("next")
             return redirect(next_page) if next_page else redirect(url_for("users.account"))
         if ident in USERS and USERS[ident] == password:
             user = User.query.filter_by(username=ident).first()
             if not user:
-                user = User(username=ident, email=f"{ident}@example.com", password=password)
+                role = "admin" if ident == "admin" else "customer"
+                user = User(username=ident, email=f"{ident}@example.com", password=password, role=role)
                 user.hash_password()
                 db.session.add(user)
                 db.session.commit()
             login_user(user, remember=form.remember.data)
             session["username"] = user.username
+            merge_session_cart_to_user(user)
             flash("You logged in successfully!", "success")
-            return redirect(url_for("users.account"))
+            next_page = request.args.get("next")
+            return redirect(next_page) if next_page else redirect(url_for("users.account"))
         flash("Wrong data! Try again! Error: Invalid username or password.", "danger")
     elif request.method == "POST":
         ident = request.form.get("username", "").strip() or request.form.get("email", "").strip()
@@ -74,21 +85,34 @@ def login():
             user = User.query.filter((User.username == ident) | (User.email == ident)).first()
             if (user and user.check_password(password)) or (ident in USERS and USERS[ident] == password):
                 if not user:
-                    user = User(username=ident, email=f"{ident}@example.com", password=password)
+                    role = "admin" if ident == "admin" else "customer"
+                    user = User(username=ident, email=f"{ident}@example.com", password=password, role=role)
                     user.hash_password()
                     db.session.add(user)
                     db.session.commit()
                 login_user(user, remember=False)
                 session["username"] = user.username
+                merge_session_cart_to_user(user)
                 flash("You logged in successfully!", "success")
-                return redirect(url_for("users.account"))
+                next_page = request.args.get("next")
+                return redirect(next_page) if next_page else redirect(url_for("users.account"))
             flash("Wrong data! Try again! Error: Invalid username or password.", "danger")
     return render_template("users/login.html", form=form, title="Login")
+
 
 @users_bp.route("/account")
 @login_required
 def account():
-    return render_template("users/account.html", user=current_user, title="Account")
+    orders_count = Order.query.filter_by(user_id=current_user.id).count()
+    wishlist_count = WishlistItem.query.filter_by(user_id=current_user.id).count()
+    return render_template(
+        "users/account.html",
+        user=current_user,
+        orders_count=orders_count,
+        wishlist_count=wishlist_count,
+        title="Account"
+    )
+
 
 @users_bp.route("/users_list")
 @users_bp.route("/users")
@@ -98,12 +122,14 @@ def users_list():
     count = len(users)
     return render_template("users/users_list.html", users=users, count=count, title="Users List")
 
+
 @users_bp.route("/logout")
 def logout():
     logout_user()
     session.pop("username", None)
     flash("You have successfully logged out.", "info")
     return redirect(url_for("users.login"))
+
 
 @users_bp.route("/profile")
 def profile():
@@ -113,6 +139,7 @@ def profile():
     username = current_user.username if current_user.is_authenticated else session.get("username")
     theme = request.cookies.get("theme", "light")
     return render_template("users/profile.html", title="Профіль", username=username, cookies=request.cookies, theme=theme)
+
 
 @users_bp.route("/cookie/add", methods=["POST"])
 def add_cookie():
@@ -131,6 +158,7 @@ def add_cookie():
         flash("Ключ кукі не може бути порожнім!", "danger")
     return response
 
+
 @users_bp.route("/cookie/delete", methods=["POST"])
 def delete_cookie():
     if "username" not in session and not current_user.is_authenticated:
@@ -145,17 +173,19 @@ def delete_cookie():
         flash("Вкажіть ключ для видалення!", "danger")
     return response
 
+
 @users_bp.route("/cookie/delete_all", methods=["POST"])
 def delete_all_cookies():
     if "username" not in session and not current_user.is_authenticated:
         flash("Сесія недоступна.", "warning")
-        return redirect(url_for("users.login"))
+        return redirect(url_for("users.profile"))
     response = make_response(redirect(url_for("users.profile")))
     for key in list(request.cookies.keys()):
         if key != "session":
             response.delete_cookie(key)
     flash("Всі кукі успішно видалено!", "info")
     return response
+
 
 @users_bp.route("/theme/<string:theme_name>")
 def change_theme(theme_name):

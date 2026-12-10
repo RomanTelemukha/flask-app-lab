@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Кошик покупця{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 fw-bold mb-0"><i class="bi bi-cart3 me-2 text-primary"></i>Кошик покупця</h1>
+    <a href="{{ url_for('products.product_list') }}" class="btn btn-outline-secondary">Продовжити покупки</a>
+</div>
+
+{% if items %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card card-modern p-3 p-md-4">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Товар</th>
+                            <th>Ціна</th>
+                            <th style="width: 150px;">Кількість</th>
+                            <th>Сума</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr class="js-cart-row" data-product-id="{{ item.product.id }}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    {% if item.product.image %}
+                                    <img src="{{ url_for('static', filename=item.product.image) }}" alt="{{ item.product.name }}" class="rounded" style="width: 56px; height: 56px; object-fit: cover;">
+                                    {% else %}
+                                    <div class="bg-light rounded d-flex align-items-center justify-content-center text-muted" style="width: 56px; height: 56px;">
+                                        <i class="bi bi-image"></i>
+                                    </div>
+                                    {% endif %}
+                                    <div>
+                                        <a href="{{ url_for('products.product_detail', product_id=item.product.id) }}" class="fw-bold text-decoration-none text-dark">{{ item.product.name }}</a>
+                                        <div class="small text-muted">Залишок: {{ item.product.stock }} шт.</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="fw-semibold">${{ "%.2f"|format(item.product.price) }}</td>
+                            <td>
+                                <div class="input-group input-group-sm">
+                                    <button type="button" class="btn btn-outline-secondary js-cart-minus">-</button>
+                                    <input type="number" class="form-control text-center js-cart-qty-input" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}">
+                                    <button type="button" class="btn btn-outline-secondary js-cart-plus">+</button>
+                                </div>
+                            </td>
+                            <td class="fw-bold text-primary js-item-subtotal">${{ "%.2f"|format(item.subtotal) }}</td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-outline-danger btn-sm js-cart-remove" title="Видалити">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-modern p-4">
+            <h5 class="fw-bold mb-3">Разом по замовленню</h5>
+            <div class="d-flex justify-content-between mb-2 text-muted">
+                <span>Товарів у кошику:</span>
+                <span id="cart-items-count" class="fw-semibold">{{ count }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-4 pt-2 border-top">
+                <span class="fs-5 fw-bold">До сплати:</span>
+                <span id="cart-total" class="fs-4 fw-bold text-primary">${{ "%.2f"|format(total) }}</span>
+            </div>
+            <a href="{{ url_for('shop.checkout') }}" class="btn btn-success w-100 py-2 fw-semibold">
+                <i class="bi bi-bag-check me-2"></i>Оформити замовлення
+            </a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card card-modern text-center py-5">
+    <i class="bi bi-cart-x fs-1 text-muted mb-3"></i>
+    <h4 class="fw-bold">Ваш кошик порожній</h4>
+    <p class="text-muted mb-4">Додайте товари з каталогу, щоб оформити замовлення.</p>
+    <div>
+        <a href="{{ url_for('products.product_list') }}" class="btn btn-primary px-4">Перейти до каталогу</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

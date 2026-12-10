@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Адмін — Товари{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1">Керування товарами</h1>
+        <a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none text-secondary small"><i class="bi bi-arrow-left me-1"></i>До дашборду</a>
+    </div>
+    <a href="{{ url_for('products.product_add') }}" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Додати товар</a>
+</div>
+
+<div class="card card-modern p-3 mb-4">
+    <form method="get" action="{{ url_for('admin.products') }}" class="d-flex gap-2">
+        <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Пошук за назвою...">
+        <button type="submit" class="btn btn-primary px-4">Шукати</button>
+        {% if q %}
+        <a href="{{ url_for('admin.products') }}" class="btn btn-outline-secondary">Скинути</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card card-modern p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Товар</th>
+                    <th>Категорія</th>
+                    <th>Ціна</th>
+                    <th>Залишок</th>
+                    <th>Статус</th>
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td>{{ p.id }}</td>
+                    <td class="fw-semibold">
+                        <a href="{{ url_for('products.product_detail', product_id=p.id) }}" class="text-decoration-none">{{ p.name }}</a>
+                    </td>
+                    <td>{{ p.category.name if p.category else '—' }}</td>
+                    <td>${{ "%.2f"|format(p.price) }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-danger' if p.stock == 0 else 'bg-warning text-dark' if p.stock <= 5 else 'bg-success' }}">{{ p.stock }} шт.</span>
+                    </td>
+                    <td>
+                        <span class="badge {{ 'bg-success-subtle text-success' if p.active else 'bg-secondary-subtle text-secondary' }}">
+                            {{ 'Активний' if p.active else 'Прихований' }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('products.product_edit', product_id=p.id) }}" class="btn btn-warning btn-sm">Редагувати</a>
+                        <form method="post" action="{{ url_for('products.product_delete', product_id=p.id) }}" class="d-inline" onsubmit="return confirm('Видалити товар?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm">Видалити</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Товарів не знайдено</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
